@@ -63,7 +63,6 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.systemProperty("robolectric.graphicsMode", "NATIVE") }
         }
     }
 
@@ -104,6 +103,5 @@ dependencies {
     implementation(libs.media3.ui)
 
     testImplementation(libs.junit)
-    testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation(libs.coroutines.core)
 }
