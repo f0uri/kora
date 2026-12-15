@@ -141,7 +141,10 @@ dependencies {
 // The screenshot harness renders the UI; it is not a logic test. It runs in its own CI step against
 // the debug variant, where the compose test activity is in the manifest, and stays out of the gate.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    if (!project.hasProperty("roborazzi.test.record")) {
+    if (project.hasProperty("roborazzi.test.record")) {
+        // Hand the record flag to the test JVM: the image is written, not compared.
+        systemProperty("roborazzi.test.record", "true")
+    } else {
         exclude("**/ScreenshotTest*")
     }
 }
