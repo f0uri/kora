@@ -39,14 +39,14 @@ jobs:
         run: ./gradlew testReleaseUnitTest --stacktrace
 
       - name: Render screenshots (RTL check, no device)
-        run: ./gradlew :app:recordPaparazziRelease -Ppaparazzi.test.record=true --stacktrace
+        run: ./gradlew :app:testReleaseUnitTest -Proborazzi.test.record=true --tests com.youssef.kora.ScreenshotTest --stacktrace
 
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: app/src/test/snapshots/**
+          path: app/build/screenshots/**
           if-no-files-found: warn
           retention-days: 7
 

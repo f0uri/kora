@@ -1,16 +1,24 @@
 package com.youssef.kora
 
+import com.youssef.kora.data.LeagueCatalog
+import com.youssef.kora.data.LeagueFilter
 import com.youssef.kora.data.Match
 import com.youssef.kora.ui.home.MatchItem
 import com.youssef.kora.ui.home.MatchSections
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+private val zone: ZoneId = ZoneId.of("Africa/Casablanca")
 
 private fun match(
     id: String,
     league: String,
-    startsAt: Long,
+    day: Int,
+    hour: Int,
     live: Boolean = false,
 ) = Match(
     id = id,
@@ -19,8 +27,8 @@ private fun match(
     away = "Away $id",
     homeBadge = null,
     awayBadge = null,
-    startsAtSeconds = startsAt,
-    endsAtSeconds = startsAt + 7200,
+    startsAtSeconds = LocalDateTime.of(2026, 12, day, hour, 0).atZone(zone).toInstant().toEpochMilli() / 1000L,
+    endsAtSeconds = LocalDateTime.of(2026, 12, day, hour + 2, 0).atZone(zone).toInstant().toEpochMilli() / 1000L,
     isLive = live,
     viewers = 0,
     poster = null,
@@ -29,41 +37,69 @@ private fun match(
 
 class MatchSectionsTest {
 
+    private val now = LocalDateTime.of(2026, 12, 15, 12, 0).atZone(zone).toInstant().toEpochMilli()
+
     @Test
-    fun `groups by competition, live competitions first`() {
+    fun `live comes first, then the day, then country and competition`() {
         val items = MatchSections.build(
             listOf(
-                match("a", "League Two", 500),
-                match("b", "League One", 100, live = true),
-                match("c", "League Two", 200),
+                match("a", "EPL", 15, 20),
+                match("b", "LaLiga", 15, 21),
+                match("c", "EPL", 15, 22, live = true),
             ),
+            LeagueFilter.all,
+            now,
+            zone,
         )
-        val sections = items.filterIsInstance<MatchItem.Section>()
-        assertEquals(listOf("League One", "League Two"), sections.map { it.league })
-        assertTrue(sections.first().live)
-        assertEquals(2, sections.last().count)
+        val days = items.filterIsInstance<MatchItem.Day>().map { it.label }
+        assertEquals(listOf("مباشر الآن", "اليوم"), days)
+        val groups = items.filterIsInstance<MatchItem.Group>()
+        assertEquals(listOf("إنجلترا", "إسبانيا", "إنجلترا"), groups.map { it.country })
+        assertTrue(groups.first().live)
     }
 
     @Test
-    fun `inside a competition the live match comes first`() {
+    fun `the feed order inside a competition is kept`() {
         val items = MatchSections.build(
-            listOf(
-                match("early", "Botola", 100),
-                match("live", "Botola", 900, live = true),
-            ),
+            listOf(match("second", "EPL", 15, 22), match("first", "EPL", 15, 20)),
+            LeagueFilter.all,
+            now,
+            zone,
         )
-        val rows = items.filterIsInstance<MatchItem.Row>()
-        assertEquals(listOf("live", "early"), rows.map { it.match.id })
+        assertEquals(
+            listOf("second", "first"),
+            items.filterIsInstance<MatchItem.Row>().map { it.match.id },
+        )
     }
 
     @Test
-    fun `the next match is the soonest one that has not started`() {
-        val matches = listOf(match("past", "A", 100), match("next", "B", 500), match("later", "C", 900))
-        assertEquals("next", MatchSections.nextMatch(matches, 400)?.id)
+    fun `a filter keeps only its competitions`() {
+        val all = listOf(match("e", "EPL", 15, 20), match("s", "LaLiga", 15, 21), match("m", "Botola", 16, 19))
+        val spain = MatchSections.build(all, LeagueFilter.byId("spain"), now, zone)
+        assertEquals(listOf("s"), spain.filterIsInstance<MatchItem.Row>().map { it.match.id })
+        val botola = MatchSections.build(all, LeagueFilter.byId("botola"), now, zone)
+        assertEquals(listOf("m"), botola.filterIsInstance<MatchItem.Row>().map { it.match.id })
+        assertEquals("غدًا", botola.filterIsInstance<MatchItem.Day>().single().label)
     }
 
     @Test
-    fun `no matches means no rows`() {
-        assertTrue(MatchSections.build(emptyList()).isEmpty())
+    fun `a competition the catalogue does not know still appears`() {
+        val items = MatchSections.build(listOf(match("x", "Some New Cup", 15, 18)), LeagueFilter.all, now, zone)
+        val group = items.filterIsInstance<MatchItem.Group>().single()
+        assertEquals(LeagueCatalog.UNKNOWN_COUNTRY, group.country)
+        assertEquals("Some New Cup", group.league)
+    }
+
+    @Test
+    fun `an empty filter result is empty, not a wrong list`() {
+        assertTrue(MatchSections.build(listOf(match("e", "EPL", 15, 20)), LeagueFilter.byId("botola"), now, zone).isEmpty())
+    }
+
+    @Test
+    fun `day labels`() {
+        val today = LocalDate.of(2026, 12, 15)
+        assertEquals("اليوم", MatchSections.dayLabel(today, today))
+        assertEquals("غدًا", MatchSections.dayLabel(today, today.plusDays(1)))
+        assertEquals("السبت 19 دجنبر", MatchSections.dayLabel(today, today.plusDays(4)))
     }
 }

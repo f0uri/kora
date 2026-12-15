@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -62,6 +63,7 @@ import com.youssef.kora.data.StreamKind
 import com.youssef.kora.data.StreamLink
 import com.youssef.kora.data.net.Http
 import com.youssef.kora.ui.PlayRequest
+import com.youssef.kora.ui.home.TeamBadge
 import com.youssef.kora.ui.theme.KoraAccent
 import com.youssef.kora.ui.theme.KoraBackground
 import com.youssef.kora.ui.theme.KoraSurface
@@ -205,15 +207,27 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
         }
 
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
-            Text(
-                text = play.title,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = KoraText,
-            )
-            if (play.subtitle.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(text = play.subtitle, fontSize = 12.sp, color = KoraTextDim)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (play.homeBadge != null || play.awayBadge != null) {
+                    TeamBadge(url = play.homeBadge, name = play.title, size = 30.dp)
+                    Spacer(modifier = Modifier.width(10.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = play.title,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KoraText,
+                    )
+                    if (play.subtitle.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = play.subtitle, fontSize = 12.sp, color = KoraTextDim)
+                    }
+                }
+                if (play.homeBadge != null || play.awayBadge != null) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    TeamBadge(url = play.awayBadge, name = play.title, size = 30.dp)
+                }
             }
 
             if (streams.size > 1) {

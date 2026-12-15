@@ -7,4 +7,6 @@ data class PlayRequest(
     val title: String,
     val subtitle: String,
     val streams: List<StreamLink>,
+    val homeBadge: String? = null,
+    val awayBadge: String? = null,
 )

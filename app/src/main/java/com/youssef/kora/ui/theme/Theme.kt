@@ -21,6 +21,8 @@ val KoraLive = Color(0xFFFF3B4E)
 val KoraText = Color(0xFFF2F5F7)
 val KoraTextDim = Color(0xFF8B98A5)
 val KoraOutline = Color(0xFF232C35)
+val KoraLine = Color(0xFF1E2227)
+val KoraBar = Color(0xFF101215)
 
 private val KoraColors = darkColorScheme(
     primary = KoraAccent,

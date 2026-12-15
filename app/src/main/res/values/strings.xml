@@ -3,7 +3,11 @@
     <string name="app_name">كورة</string>
 
     <string name="tab_matches">المباريات</string>
-    <string name="tab_channels">القنوات الرسمية</string>
+    <string name="tab_channels">القنوات</string>
+    <string name="tab_live">مباشر</string>
+    <string name="filter_empty_title">ماكاينش ماتش فـ%1$s اليوم</string>
+    <string name="filter_empty_body">المصدر اللي كنقرا منو ماكيجيبش هاد البطولة دابا.</string>
+    <string name="show_all">شوف كل الماتشات</string>
 
     <string name="live_now">مباشر الآن</string>
     <string name="badge_live">مباشر</string>

@@ -1,7 +1,9 @@
 package com.youssef.kora
 
-import app.cash.paparazzi.DeviceConfig
-import app.cash.paparazzi.Paparazzi
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.youssef.kora.data.Channel
 import com.youssef.kora.data.Match
 import com.youssef.kora.data.StreamKind
@@ -9,29 +11,23 @@ import com.youssef.kora.data.StreamLink
 import com.youssef.kora.ui.home.HomeScreen
 import com.youssef.kora.ui.home.HomeViewModel
 import com.youssef.kora.ui.theme.KoraTheme
-import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
- * Renders the real Compose tree on the JVM, with no device: the check that the interface mirrors
- * for a right-to-left reader. The theme forces RTL, so this is the shipped arrangement.
+ * Renders the real Compose tree on the JVM, no device: the check that the interface is arranged for
+ * a right-to-left reader, with real badge loading in place.
  */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "ar-rMA-ldrtl-w411dp-h891dp-xxhdpi")
 class ScreenshotTest {
 
     @get:Rule
-    val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_5.copy(softButtons = false),
-        theme = "android:Theme.Material.NoActionBar",
-    )
-
-    @Before
-    fun onlyWhenRecording() {
-        // The golden images are written by recordPaparazziRelease. A plain unit-test run must not
-        // fail for a missing image, so the render only happens in record mode.
-        assumeTrue(System.getProperty("paparazzi.test.record") == "true")
-    }
+    val compose = createComposeRule()
 
     private val matches = listOf(
         Match(
@@ -48,6 +44,13 @@ class ScreenshotTest {
             isLive = true, viewers = 12, poster = null,
             streams = listOf(StreamLink("s1", "سيرفر 1", StreamKind.HLS, "https://example.test/b.m3u8")),
         ),
+        Match(
+            id = "3", league = "Botola", home = "الرجاء", away = "الوداد",
+            homeBadge = null, awayBadge = null,
+            startsAtSeconds = 1797710400, endsAtSeconds = 1797721200,
+            isLive = false, viewers = 0, poster = null,
+            streams = listOf(StreamLink("s1", "سيرفر 1", StreamKind.HLS, "https://example.test/c.m3u8")),
+        ),
     )
 
     private val state = HomeViewModel.UiState(
@@ -60,12 +63,14 @@ class ScreenshotTest {
 
     @Test
     fun matchList() {
-        paparazzi.snapshot {
+        compose.setContent {
             KoraTheme {
                 HomeScreen(
                     state = state,
                     tab = 0,
+                    filterId = "all",
                     onTabChange = {},
+                    onFilterChange = {},
                     onRefresh = {},
                     onRetry = {},
                     onRetryChannels = {},
@@ -74,5 +79,6 @@ class ScreenshotTest {
                 )
             }
         }
+        compose.onRoot().captureRoboImage("build/screenshots/match-list.png")
     }
 }

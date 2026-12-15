@@ -2,6 +2,7 @@ package com.youssef.kora.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +12,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,7 +27,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -38,20 +40,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.youssef.kora.R
 import com.youssef.kora.data.Channel
+import com.youssef.kora.data.LeagueFilter
 import com.youssef.kora.data.Match
 import com.youssef.kora.ui.theme.KoraAccent
 import com.youssef.kora.ui.theme.KoraBackground
+import com.youssef.kora.ui.theme.KoraBar
+import com.youssef.kora.ui.theme.KoraLine
 import com.youssef.kora.ui.theme.KoraLive
-import com.youssef.kora.ui.theme.KoraSurface
 import com.youssef.kora.ui.theme.KoraText
 import com.youssef.kora.ui.theme.KoraTextDim
 import com.youssef.kora.util.TimeText
+
+const val TAB_MATCHES = 0
+const val TAB_CHANNELS = 1
+const val TAB_LIVE = 2
 
 @Composable
 fun HomeScreen(
     state: HomeViewModel.UiState,
     tab: Int,
+    filterId: String,
     onTabChange: (Int) -> Unit,
+    onFilterChange: (String) -> Unit,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onRetryChannels: () -> Unit,
@@ -64,90 +74,111 @@ fun HomeScreen(
             .background(KoraBackground)
             .statusBarsPadding(),
     ) {
-        Header(state = state, onRefresh = onRefresh)
-        Tabs(tab = tab, onTabChange = onTabChange)
-        Box(modifier = Modifier.fillMaxSize()) {
+        TopBar(state = state, onRefresh = onRefresh)
+        Box(modifier = Modifier.weight(1f)) {
             when (tab) {
-                0 -> MatchesTab(state = state, onRetry = onRetry, onOpenMatch = onOpenMatch)
-                else -> ChannelsTab(state = state, onRetry = onRetryChannels, onOpenChannel = onOpenChannel)
+                TAB_CHANNELS -> ChannelsTab(
+                    state = state,
+                    onRetry = onRetryChannels,
+                    onOpenChannel = onOpenChannel,
+                )
+                else -> {
+                    val filter = if (tab == TAB_LIVE) LeagueFilter.all else LeagueFilter.byId(filterId)
+                    Column {
+                        if (tab == TAB_MATCHES) {
+                            FilterChips(selected = filter.id, onSelect = onFilterChange)
+                        }
+                        MatchList(
+                            state = state,
+                            filter = filter,
+                            liveOnly = tab == TAB_LIVE,
+                            onRetry = onRetry,
+                            onOpenMatch = onOpenMatch,
+                            onShowAll = { onFilterChange(LeagueFilter.all.id) },
+                        )
+                    }
+                }
             }
         }
+        BottomBar(tab = tab, onTabChange = onTabChange)
     }
 }
 
 @Composable
-private fun Header(state: HomeViewModel.UiState, onRefresh: () -> Unit) {
+private fun TopBar(state: HomeViewModel.UiState, onRefresh: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 6.dp),
+            .padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
                 color = KoraText,
             )
             val updated = state.lastUpdatedMillis
             val subtitle = when {
                 state.refreshing -> stringResource(R.string.refreshing)
                 updated != null -> stringResource(R.string.updated_at, TimeText.clock(updated / 1000L))
-                else -> ""
+                else -> stringResource(R.string.today)
             }
-            if (subtitle.isNotEmpty()) {
-                Text(text = subtitle, fontSize = 12.sp, color = KoraTextDim)
-            }
+            Text(text = subtitle, fontSize = 11.sp, color = KoraTextDim)
         }
         IconButton(onClick = onRefresh) {
             Icon(
                 imageVector = Icons.Rounded.Refresh,
                 contentDescription = stringResource(R.string.retry),
                 tint = KoraTextDim,
+                modifier = Modifier.size(18.dp),
             )
         }
     }
 }
 
 @Composable
-private fun Tabs(tab: Int, onTabChange: (Int) -> Unit) {
+private fun FilterChips(selected: String, onSelect: (String) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        TabPill(text = stringResource(R.string.tab_matches), selected = tab == 0) { onTabChange(0) }
-        TabPill(text = stringResource(R.string.tab_channels), selected = tab == 1) { onTabChange(1) }
+        LeagueFilter.chips.forEach { chip ->
+            val on = chip.id == selected
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (on) KoraAccent else KoraBackground)
+                    .clickable { onSelect(chip.id) }
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
+            ) {
+                Text(
+                    text = chip.label,
+                    fontSize = 12.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (on) KoraBackground else KoraTextDim,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun TabPill(text: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) KoraSurface else KoraBackground)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 9.dp),
-    ) {
-        Text(
-            text = text,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) KoraText else KoraTextDim,
-        )
-    }
-}
-
-@Composable
-private fun MatchesTab(
+private fun MatchList(
     state: HomeViewModel.UiState,
+    filter: LeagueFilter,
+    liveOnly: Boolean,
     onRetry: () -> Unit,
     onOpenMatch: (Match) -> Unit,
+    onShowAll: () -> Unit,
 ) {
-    val items = remember(state.matches) { MatchSections.build(state.matches) }
-    val nowSeconds = remember(state.matches) { System.currentTimeMillis() / 1000L }
+    val source = if (liveOnly) state.matches.filter { it.isLive } else state.matches
+    val items = remember(source, filter) { MatchSections.build(source, filter) }
+    val nowSeconds = remember(source) { System.currentTimeMillis() / 1000L }
 
     when {
         state.loading && state.matches.isEmpty() -> Loading()
@@ -156,36 +187,35 @@ private fun MatchesTab(
             body = stringResource(R.string.error_body),
             onRetry = onRetry,
         )
-        state.matches.isEmpty() -> Empty(
-            title = stringResource(R.string.empty_title),
-            body = stringResource(R.string.empty_body),
+        items.isEmpty() && liveOnly -> Empty(
+            title = stringResource(R.string.no_live_title),
+            body = MatchSections.nextMatch(state.matches, nowSeconds)?.let { next ->
+                stringResource(R.string.no_live_body, if (next.away.isBlank()) next.home else "${next.home} × ${next.away}")
+            } ?: stringResource(R.string.empty_body),
+        )
+        items.isEmpty() -> Empty(
+            title = stringResource(R.string.filter_empty_title, filter.label),
+            body = stringResource(R.string.filter_empty_body),
+            action = stringResource(R.string.show_all) to onShowAll,
         )
         else -> LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(top = 2.dp, bottom = 24.dp),
         ) {
-            if (MatchSections.liveCount(state.matches) == 0) {
-                item(key = "no-live") {
-                    val next = MatchSections.nextMatch(state.matches, nowSeconds)
-                    NoLiveNotice(
-                        nextText = next?.let { match ->
-                            if (match.away.isBlank()) match.home else "${match.home} × ${match.away}"
-                        },
-                    )
-                }
-            }
             items(
                 items = items,
                 key = { item ->
                     when (item) {
-                        is MatchItem.Section -> "section-${item.league}"
+                        is MatchItem.Day -> "day-${item.label}"
+                        is MatchItem.Group -> "group-${item.country}-${item.league}"
                         is MatchItem.Row -> "match-${item.match.id}"
                     }
                 },
             ) { item ->
                 when (item) {
-                    is MatchItem.Section -> SectionHeader(item)
-                    is MatchItem.Row -> MatchCard(match = item.match, onClick = { onOpenMatch(item.match) })
+                    is MatchItem.Day -> DayHeader(item.label)
+                    is MatchItem.Group -> GroupHeader(item)
+                    is MatchItem.Row -> MatchRow(item.match) { onOpenMatch(item.match) }
                 }
             }
         }
@@ -193,94 +223,152 @@ private fun MatchesTab(
 }
 
 @Composable
-private fun SectionHeader(section: MatchItem.Section) {
+private fun DayHeader(label: String) {
+    Text(
+        text = label,
+        fontSize = 11.sp,
+        color = KoraTextDim,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun GroupHeader(group: MatchItem.Group) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 18.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (section.live) {
+        if (group.live) {
             Box(
                 modifier = Modifier
-                    .size(7.dp)
+                    .size(6.dp)
                     .clip(CircleShape)
                     .background(KoraLive),
             )
-            Spacer(modifier = Modifier.width(7.dp))
+            Spacer(modifier = Modifier.width(6.dp))
         }
+        Text(text = group.country, fontSize = 10.5.sp, color = KoraTextDim)
+        Text(text = " · ", fontSize = 10.5.sp, color = KoraTextDim)
         Text(
-            text = section.league,
-            fontSize = 14.sp,
+            text = group.league,
+            fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (section.live) KoraText else KoraTextDim,
+            color = if (group.live) KoraText else KoraText,
         )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(text = section.count.toString(), fontSize = 11.sp, color = KoraTextDim)
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(7.dp))
+        Text(text = group.count.toString(), fontSize = 10.sp, color = KoraTextDim)
+        Spacer(modifier = Modifier.width(10.dp))
         Box(
             modifier = Modifier
                 .weight(1f)
                 .height(1.dp)
-                .background(KoraSurface),
+                .background(KoraLine),
         )
     }
 }
 
 @Composable
-private fun NoLiveNotice(nextText: String?) {
-    Column(
+private fun BottomBar(tab: Int, onTabChange: (Int) -> Unit) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 10.dp, bottom = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(KoraSurface)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .background(KoraBar)
+            .navigationBarsPadding()
+            .padding(vertical = 8.dp),
     ) {
-        Text(
-            text = stringResource(R.string.no_live_title),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = KoraText,
+        BarItem(
+            label = stringResource(R.string.tab_matches),
+            selected = tab == TAB_MATCHES,
+            modifier = Modifier.weight(1f),
+        ) { onTabChange(TAB_MATCHES) }
+        BarItem(
+            label = stringResource(R.string.tab_channels),
+            selected = tab == TAB_CHANNELS,
+            modifier = Modifier.weight(1f),
+        ) { onTabChange(TAB_CHANNELS) }
+        BarItem(
+            label = stringResource(R.string.tab_live),
+            selected = tab == TAB_LIVE,
+            modifier = Modifier.weight(1f),
+        ) { onTabChange(TAB_LIVE) }
+    }
+}
+
+@Composable
+private fun BarItem(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(4.dp)
+                .clip(CircleShape)
+                .background(if (selected) KoraAccent else KoraBar),
         )
-        if (nextText != null) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.no_live_body, nextText),
-                fontSize = 12.sp,
-                color = KoraTextDim,
-            )
-        }
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+            text = label,
+            fontSize = 10.5.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) KoraAccent else KoraTextDim,
+        )
     }
 }
 
 @Composable
 fun Loading() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = KoraAccent, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(text = stringResource(R.string.player_loading), fontSize = 12.sp, color = KoraTextDim)
-        }
+        CircularProgressIndicator(color = KoraAccent, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
     }
 }
 
 @Composable
-fun Empty(title: String, body: String) {
+fun Empty(
+    title: String,
+    body: String,
+    action: Pair<String, () -> Unit>? = null,
+) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier.padding(horizontal = 40.dp),
+            modifier = Modifier.padding(horizontal = 36.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = title,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = KoraText,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(text = body, fontSize = 13.sp, color = KoraTextDim, textAlign = TextAlign.Center)
+            Text(text = body, fontSize = 12.5.sp, color = KoraTextDim, textAlign = TextAlign.Center)
+            if (action != null) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(KoraAccent)
+                        .clickable(onClick = action.second)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        text = action.first,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = KoraBackground,
+                    )
+                }
+            }
         }
     }
 }
@@ -289,29 +377,29 @@ fun Empty(title: String, body: String) {
 fun Failure(title: String, body: String, onRetry: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier.padding(horizontal = 40.dp),
+            modifier = Modifier.padding(horizontal = 36.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = title,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = KoraText,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(text = body, fontSize = 13.sp, color = KoraTextDim, textAlign = TextAlign.Center)
-            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = body, fontSize = 12.5.sp, color = KoraTextDim, textAlign = TextAlign.Center)
+            Spacer(modifier = Modifier.height(14.dp))
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(9.dp))
                     .background(KoraAccent)
                     .clickable(onClick = onRetry)
-                    .padding(horizontal = 22.dp, vertical = 11.dp),
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
             ) {
                 Text(
                     text = stringResource(R.string.retry),
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = KoraBackground,
                 )
