@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kora_background">#0A0C0F</color>
+    <color name="kora_surface">#14181E</color>
+    <color name="kora_accent">#2BE07A</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

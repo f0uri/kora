@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">كورة</string>
+
+    <string name="tab_matches">المباريات</string>
+    <string name="tab_channels">القنوات الرسمية</string>
+
+    <string name="live_now">مباشر الآن</string>
+    <string name="badge_live">مباشر</string>
+    <string name="today">اليوم</string>
+    <string name="tomorrow">غدًا</string>
+    <string name="updated_at">آخر تحديث %1$s</string>
+    <string name="refreshing">كيتحدّث…</string>
+
+    <string name="no_live_title">ماكاين حتى ماتش مباشر دابا</string>
+    <string name="no_live_body">أقرب ماتش: %1$s</string>
+    <string name="empty_title">ماكاين حتى ماتش دابا</string>
+    <string name="empty_body">الجدول كيتحدّث بوحدو. عاود شوف من بعد شوية.</string>
+    <string name="error_title">ما قدرناش نجيبو المباريات</string>
+    <string name="error_body">تأكد من الاتصال وعاود جرّب.</string>
+    <string name="retry">عاود المحاولة</string>
+
+    <string name="channels_empty_title">ماكاينش قنوات دابا</string>
+    <string name="channels_empty_body">القنوات الرسمية كتتحمّل من جديد كل مرة. عاود جرّب.</string>
+    <string name="channels_error_title">ما قدرناش نجيبو القنوات</string>
+    <string name="official">رسمية</string>
+
+    <string name="player_loading">كيتحمّل…</string>
+    <string name="player_error_title">ما قدرناش نشغّلو هاد السيرفر</string>
+    <string name="player_error_body">جرّب سيرفر آخر، ولا عاود المحاولة من بعد شوية.</string>
+    <string name="player_servers">السيرفرات</string>
+    <string name="player_try_another">جرّب سيرفر آخر</string>
+    <string name="player_open_external">حلّ فالخارج</string>
+    <string name="back">رجوع</string>
+    <string name="viewers">%1$d كيتفرّجو</string>
+
+    <string name="update_available">نسخة جديدة متوفرة</string>
+    <string name="update_download">نزّل</string>
+    <string name="dismiss">سد</string>
+</resources>
