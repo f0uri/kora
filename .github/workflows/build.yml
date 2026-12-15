@@ -40,7 +40,7 @@ jobs:
         run: ./gradlew testReleaseUnitTest --stacktrace
 
       - name: Render screenshots (RTL check, no device)
-        run: ./gradlew :app:testReleaseUnitTest -Proborazzi.test.record=true --tests com.youssef.kora.ScreenshotTest --stacktrace
+        run: ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --tests com.youssef.kora.ScreenshotTest --stacktrace
 
       - name: Upload screenshots
         if: always()

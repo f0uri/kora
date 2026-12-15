@@ -134,6 +134,14 @@ dependencies {
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.32.2")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.test.ext:junit:1.2.1")
-    testImplementation("androidx.compose.ui:ui-test-manifest")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation(libs.coroutines.core)
+}
+
+// The screenshot harness renders the UI; it is not a logic test. It runs in its own CI step against
+// the debug variant, where the compose test activity is in the manifest, and stays out of the gate.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    if (!project.hasProperty("roborazzi.test.record")) {
+        exclude("**/ScreenshotTest*")
+    }
 }
