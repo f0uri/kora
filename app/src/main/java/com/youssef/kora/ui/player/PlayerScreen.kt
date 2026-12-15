@@ -2,7 +2,7 @@ package com.youssef.kora.ui.player
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
-import android.view.View
+import android.util.Log
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -10,6 +10,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -54,7 +55,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -72,12 +72,24 @@ import com.youssef.kora.ui.home.TeamBadge
 import com.youssef.kora.ui.theme.KoraAccent
 import com.youssef.kora.ui.theme.KoraText
 import com.youssef.kora.ui.theme.KoraTextDim
+import kotlinx.coroutines.delay
 import java.io.ByteArrayInputStream
+
+/** What the page itself reported about its player. */
+data class PageProbe(
+    val videos: Int,
+    val readyState: Int,
+    val paused: Boolean,
+    val showsError: Boolean,
+)
+
+private enum class PageState { LOADING, PLAYING, NO_PLAYER, FAILED }
 
 /**
  * Playback stays inside the app. The primary path is the source's own player page in a WebView,
- * loaded exactly as a browser loads it; the native player is a second attempt, used only when the
- * page itself fails and the feed gave us a direct playlist. Nothing here leaves the app.
+ * loaded as a browser loads it; the native player is only a second attempt when the page fails and
+ * the feed gave a direct playlist. The page is asked what it rendered, so a blank screen becomes a
+ * message instead of a black void.
  */
 @Composable
 fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
@@ -85,9 +97,9 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
 
     val streams = play.streams
     var index by remember(play) { mutableIntStateOf(0) }
-    var failed by remember(play) { mutableStateOf(streams.isEmpty()) }
+    var pageState by remember(play) { mutableStateOf(if (streams.isEmpty()) PageState.FAILED else PageState.LOADING) }
     var useNative by remember(play) { mutableStateOf(false) }
-    var loading by remember(play) { mutableStateOf(true) }
+    var probes by remember(play) { mutableIntStateOf(0) }
     val link: StreamLink? = streams.getOrNull(index)
 
     val view = LocalView.current
@@ -100,11 +112,26 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
         val direct = link?.directUrl
         if (direct != null) {
             useNative = true
-            failed = false
-            loading = true
+            pageState = PageState.LOADING
         } else {
-            failed = true
-            loading = false
+            pageState = PageState.FAILED
+        }
+    }
+
+    fun onProbe(probe: PageProbe) {
+        probes += 1
+        pageState = when {
+            probe.videos > 0 && (probe.readyState >= 2 || !probe.paused) -> PageState.PLAYING
+            probe.videos > 0 && probe.showsError -> PageState.NO_PLAYER
+            probe.videos > 0 -> PageState.LOADING
+            // The page has had its chances and still shows no player: if the feed gave us a direct
+            // playlist, try it natively before telling him anything.
+            probes >= 3 && link?.directUrl != null && !useNative -> {
+                useNative = true
+                PageState.LOADING
+            }
+            probes >= 3 -> PageState.NO_PLAYER
+            else -> PageState.LOADING
         }
     }
 
@@ -115,32 +142,46 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
     ) {
         when {
             link == null -> Unit
-            failed -> PlaybackFailure(onRetry = {
-                failed = false
-                useNative = false
-                loading = true
-            })
-
+            pageState == PageState.FAILED -> PlaybackFailure(
+                title = stringResource(R.string.player_error_title),
+                body = stringResource(R.string.player_error_body),
+                onRetry = {
+                    pageState = PageState.LOADING
+                    useNative = false
+                },
+            )
+            pageState == PageState.NO_PLAYER -> PlaybackFailure(
+                title = stringResource(R.string.player_no_page_title),
+                body = stringResource(R.string.player_no_page_body),
+                onRetry = {
+                    pageState = PageState.LOADING
+                    useNative = false
+                },
+            )
             link.kind == StreamKind.HLS || useNative -> NativePlayer(
                 url = if (useNative) link.directUrl ?: link.url else link.url,
-                onReady = { loading = false },
-                onError = { failed = true; loading = false },
+                onReady = { pageState = PageState.PLAYING },
+                onError = { pageState = PageState.FAILED },
             )
-
             else -> PagePlayer(
                 url = link.url,
-                onFinished = { loading = false },
+                onProbe = ::onProbe,
                 onError = { tryNative() },
             )
         }
 
-        if (loading && !failed) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(28.dp),
+        if (pageState == PageState.LOADING) {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CircularProgressIndicator(color = KoraAccent, strokeWidth = 2.dp, modifier = Modifier.fillMaxSize())
+                CircularProgressIndicator(color = KoraAccent, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.player_loading),
+                    fontSize = 11.sp,
+                    color = KoraTextDim,
+                )
             }
         }
 
@@ -207,8 +248,7 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
                                 onClick = {
                                     index = position
                                     useNative = false
-                                    failed = false
-                                    loading = true
+                                    pageState = PageState.LOADING
                                 },
                             )
                         }
@@ -238,7 +278,7 @@ private fun ServerChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlaybackFailure(onRetry: () -> Unit) {
+private fun PlaybackFailure(title: String, body: String, onRetry: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -250,7 +290,7 @@ private fun PlaybackFailure(onRetry: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = stringResource(R.string.player_error_title),
+                text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = KoraText,
@@ -258,7 +298,7 @@ private fun PlaybackFailure(onRetry: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = stringResource(R.string.player_error_body),
+                text = body,
                 fontSize = 12.sp,
                 color = KoraTextDim,
                 textAlign = TextAlign.Center,
@@ -332,7 +372,7 @@ private fun NativePlayer(url: String, onReady: () -> Unit, onError: () -> Unit) 
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun PagePlayer(url: String, onFinished: () -> Unit, onError: () -> Unit) {
+private fun PagePlayer(url: String, onProbe: (PageProbe) -> Unit, onError: () -> Unit) {
     // Keyed by url: switching servers builds a fresh page, and an in-page navigation is never
     // reloaded underneath the video.
     androidx.compose.runtime.key(url) {
@@ -340,33 +380,60 @@ private fun PagePlayer(url: String, onFinished: () -> Unit, onError: () -> Unit)
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 WebView(ctx).apply {
-                setBackgroundColor(android.graphics.Color.BLACK)
-                setLayerType(View.LAYER_TYPE_HARDWARE, null)
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = false
-                settings.useWideViewPort = true
-                settings.loadWithOverviewMode = true
-                settings.setSupportMultipleWindows(false)
-                settings.userAgentString = Http.USER_AGENT
-                webChromeClient = object : WebChromeClient() {
-                    // No popups, ever: a window the page tries to open is simply refused.
-                    override fun onCreateWindow(
-                        view: WebView?,
-                        isDialog: Boolean,
-                        isUserGesture: Boolean,
-                        resultMsg: android.os.Message?,
-                    ): Boolean = false
+                    setBackgroundColor(android.graphics.Color.BLACK)
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.databaseEnabled = true
+                    settings.mediaPlaybackRequiresUserGesture = false
+                    settings.useWideViewPort = true
+                    settings.loadWithOverviewMode = true
+                    settings.setSupportMultipleWindows(false)
+                    settings.userAgentString = Http.USER_AGENT
+                    webChromeClient = object : WebChromeClient() {
+                        // No popups, ever: a window the page tries to open is simply refused.
+                        override fun onCreateWindow(
+                            view: WebView?,
+                            isDialog: Boolean,
+                            isUserGesture: Boolean,
+                            resultMsg: android.os.Message?,
+                        ): Boolean = false
 
-                    override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                        if (newProgress >= 80) onFinished()
+                        override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                            if (newProgress >= 80) view?.let { probe(it, onProbe) }
+                        }
                     }
+                    webViewClient = PlayerPageClient(onProbe = onProbe, onError = onError)
+                    loadUrl(url)
                 }
-                webViewClient = PlayerPageClient(onFinished = onFinished, onError = onError)
-                loadUrl(url)
-            }
             },
         )
+    }
+}
+
+/** Asks the page what it actually put on screen, so the app can say something instead of showing black. */
+private const val PROBE_JS = """
+(function(){
+  try{
+    var v=document.querySelector('video');
+    var e=document.getElementById('error');
+    return JSON.stringify({
+      videos: document.querySelectorAll('video').length,
+      ready: v ? (v.readyState||0) : -1,
+      paused: v ? !!v.paused : true,
+      error: e ? (getComputedStyle(e).display!=='none') : false
+    });
+  }catch(x){ return '{"videos":0,"ready":-1,"paused":true,"error":false}'; }
+})();
+"""
+
+private fun probe(webView: WebView, onProbe: (PageProbe) -> Unit) {
+    webView.evaluateJavascript(PROBE_JS) { raw ->
+        val text = raw ?: return@evaluateJavascript
+        val videos = Regex("\"videos\":(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val ready = Regex("\"ready\":(-?\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: -1
+        val paused = text.contains("\"paused\":true")
+        val error = text.contains("\"error\":true")
+        onProbe(PageProbe(videos = videos, readyState = ready, paused = paused, showsError = error))
     }
 }
 
@@ -376,13 +443,17 @@ private fun PagePlayer(url: String, onFinished: () -> Unit, onError: () -> Unit)
  * the page's own scripts and its media requests are never touched.
  */
 private class PlayerPageClient(
-    private val onFinished: () -> Unit,
+    private val onProbe: (PageProbe) -> Unit,
     private val onError: () -> Unit,
 ) : WebViewClient() {
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        val url = request.url.toString()
+        if (PlayerPolicy.isInternalScheme(url)) return false
         val host = request.url.host?.lowercase() ?: return true
-        return !PlayerPolicy.isPlayerHost(host)
+        val allowed = PlayerPolicy.isPlayerHost(host)
+        if (!allowed) Log.d("KoraPlayer", "navigation refused")
+        return !allowed
     }
 
     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -390,21 +461,37 @@ private class PlayerPageClient(
         if (request.isForMainFrame) return null
         if (PlayerPolicy.isMedia(request.url.toString())) return null
         if (PlayerPolicy.isAdHost(host)) {
+            Log.d("KoraPlayer", "ad request blocked")
             return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
         }
         return null
     }
 
-    override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-        // nothing: the black WebView background avoids a white flash
-    }
+    override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) = Unit
 
     override fun onPageFinished(view: WebView, url: String) {
         view.evaluateJavascript(PlayerPolicy.cleanupScript(), null)
-        onFinished()
+        probe(view, onProbe)
+        // The page builds its player after load, so ask again once it has had a moment.
+        view.postDelayed({ probe(view, onProbe) }, 1_500)
+        view.postDelayed({ probe(view, onProbe) }, 4_000)
     }
 
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-        if (request.isForMainFrame) onError()
+        if (request.isForMainFrame) {
+            Log.d("KoraPlayer", "page error ${error.errorCode}")
+            onError()
+        }
+    }
+
+    override fun onReceivedHttpError(
+        view: WebView,
+        request: WebResourceRequest,
+        errorResponse: WebResourceResponse,
+    ) {
+        if (request.isForMainFrame) {
+            Log.d("KoraPlayer", "http ${errorResponse.statusCode}")
+            onError()
+        }
     }
 }

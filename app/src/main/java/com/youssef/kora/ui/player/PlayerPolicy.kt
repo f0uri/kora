@@ -7,7 +7,11 @@ package com.youssef.kora.ui.player
  */
 object PlayerPolicy {
 
-    private val playerHosts = listOf("ondemand.st", "damitv.st", "90minutes.pro", "fmdtv.com")
+    private val playerHosts = listOf(
+        "ondemand.st", "damitv.st", "90minutes.pro", "fmdtv.com",
+        // the media hosts the player page pulls its segments from
+        "messi.damitv.st", "cdn.damitv.st",
+    )
 
     private val adHosts = listOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
@@ -23,6 +27,11 @@ object PlayerPolicy {
 
     fun isPlayerHost(host: String): Boolean =
         playerHosts.any { host == it || host.endsWith(".$it") }
+
+    /** Schemes that stay inside the page and never leave the app. */
+    fun isInternalScheme(url: String): Boolean =
+        url.startsWith("about:") || url.startsWith("data:") || url.startsWith("blob:") ||
+            url.startsWith("javascript:")
 
     fun isAdHost(host: String): Boolean =
         adHosts.any { host == it || host.endsWith(".$it") }
