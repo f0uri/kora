@@ -9,6 +9,8 @@ import com.youssef.kora.data.StreamLink
 import com.youssef.kora.ui.home.HomeScreen
 import com.youssef.kora.ui.home.HomeViewModel
 import com.youssef.kora.ui.theme.KoraTheme
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -23,6 +25,13 @@ class ScreenshotTest {
         deviceConfig = DeviceConfig.PIXEL_5.copy(softButtons = false),
         theme = "android:Theme.Material.NoActionBar",
     )
+
+    @Before
+    fun onlyWhenRecording() {
+        // The golden images are written by recordPaparazziRelease. A plain unit-test run must not
+        // fail for a missing image, so the render only happens in record mode.
+        assumeTrue(System.getProperty("paparazzi.test.record") == "true")
+    }
 
     private val matches = listOf(
         Match(
