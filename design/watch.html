@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Kora design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0C0E; --bar:#101215; --line:#1E2227; --text:#F2F4F6; --dim:#8A939E;
+    --accent:#2BE07A; --live:#FF4257;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:#0B0C0E; font-family:'Cairo',system-ui,sans-serif; margin:0; padding:0;}
+  .phone{width:390px; height:844px; background:var(--bg); overflow:hidden; position:relative; color:var(--text); display:flex; flex-direction:column;}
+  .status{height:40px; display:flex; align-items:center; justify-content:space-between; padding:0 20px; font-size:11px; color:var(--dim);}
+  /* top area */
+  .top{padding:6px 16px 0;}
+  .toprow{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .brand{font-size:21px; font-weight:700; letter-spacing:-0.3px;}
+  .date{font-size:11px; color:var(--dim); margin-top:2px;}
+  .refresh{width:30px; height:30px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; color:var(--dim); font-size:13px;}
+  .chips{display:flex; gap:7px; overflow:hidden; padding:12px 0 10px;}
+  .chip{font-size:12px; padding:6px 12px; border-radius:8px; color:var(--dim); white-space:nowrap; border:1px solid transparent;}
+  .chip.on{color:#04140A; background:var(--accent); font-weight:600;}
+  .chip.off{border-color:var(--line);}
+  /* list */
+  .list{flex:1; overflow:hidden;}
+  .daylabel{font-size:11px; color:var(--dim); padding:8px 16px 2px; letter-spacing:.2px;}
+  .group{padding:14px 16px 5px; display:flex; align-items:center; gap:7px;}
+  .country{font-size:10.5px; color:var(--dim);}
+  .dotsep{width:2px;height:2px;border-radius:50%;background:var(--dim);}
+  .league{font-size:12.5px; font-weight:600; color:var(--text);}
+  .gcount{font-size:10px; color:var(--dim);}
+  .gline{flex:1; height:1px; background:var(--line);}
+  .row{display:flex; align-items:center; gap:10px; padding:9px 16px; border-bottom:1px solid var(--line);}
+  .row:last-child{border-bottom:none;}
+  .teams{flex:1; display:flex; flex-direction:column; gap:5px;}
+  .team{display:flex; align-items:center; gap:8px; font-size:13.5px;}
+  .team.dim{color:#B9C1C9; font-weight:400;}
+  .team.win{font-weight:600;}
+  .badge{width:15px; height:15px; border-radius:50%; background:#242A31; flex:none;}
+  .right{width:46px; text-align:left; display:flex; flex-direction:column; align-items:flex-start; gap:2px;}
+  .time{font-size:11.5px; color:var(--dim);}
+  .min{font-size:11.5px; color:var(--live); font-weight:600;}
+  .livedot{width:5px;height:5px;border-radius:50%;background:var(--live);}
+  /* bottom bar */
+  .nav{height:58px; background:var(--bar); border-top:1px solid var(--line); display:flex;}
+  .navitem{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--dim); font-size:9.5px;}
+  .navitem.on{color:var(--accent);}
+  .glyph{width:17px; height:17px; border:1.6px solid currentColor; border-radius:4px;}
+  /* player screen */
+  .player{width:390px; height:220px; background:#000; position:relative; display:grid; place-items:center;}
+  .play{width:46px;height:46px;border-radius:50%;border:1.6px solid rgba(255,255,255,.75); display:grid; place-items:center;}
+  .tri{width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid rgba(255,255,255,.9); margin-right:-2px;}
+  .back{position:absolute; top:12px; right:14px; color:#fff; font-size:16px;}
+  .scorebar{position:absolute; bottom:0; left:0; right:0; padding:10px 14px; display:flex; align-items:center; gap:8px; background:linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0));}
+  .mtitle{padding:16px 16px 4px; font-size:16px; font-weight:700;}
+  .msub{padding:0 16px; font-size:11.5px; color:var(--dim);}
+  .section{padding:18px 16px 6px; font-size:11px; color:var(--dim);}
+  .servers{display:flex; gap:8px; padding:0 16px; flex-wrap:wrap;}
+  .server{font-size:12px; padding:7px 14px; border-radius:8px; border:1px solid var(--line); color:var(--dim);}
+  .server.on{background:var(--accent); color:#04140A; border-color:var(--accent); font-weight:600;}
+  .notice{margin:6px 16px 0; padding:0; border:none; font-size:11.5px; color:var(--dim); line-height:1.7;}
+  
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status"><span></span><span></span></div>
+  <div class="player">
+    <div class="back">←</div>
+    <div class="play"><div class="tri"></div></div>
+    <div class="scorebar"><span style="font-size:11px;color:#FF4257">● مباشر 67'</span><span style="flex:1"></span><span style="font-size:11px;color:#DDE3E8">أمريكا 1 - 0 تيغريس</span></div>
+  </div>
+  <div class="mtitle">أمريكا × تيغريس</div>
+  <div class="msub">الدوري المكسيكي · الجولة 17 · اليوم 21:00</div>
+  <div class="section">السيرفرات</div>
+  <div class="servers">
+    <div class="server on">سيرفر 1</div>
+    <div class="server">سيرفر 2</div>
+    <div class="server">احتياطي</div>
+  </div>
+  <div class="section">معلومات</div>
+  <div class="notice" style="margin:0 16px">إلا ما خدمش السيرفر، التطبيق كيدوز بوحدو للّي من بعدو.</div>
+</div>
+</body></html>
