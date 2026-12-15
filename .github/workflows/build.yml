@@ -39,7 +39,12 @@ jobs:
       - name: Run unit tests (no network, no device)
         run: ./gradlew testReleaseUnitTest --stacktrace
 
+      # Advisory only: the screenshots are a visual record, not a correctness gate. Robolectric
+      # fetches its android-all runtime jar from Maven at test time, and when that fetch fails on
+      # the runner the whole release used to stop for a rendering artifact. The unit tests and
+      # lint above stay hard gates.
       - name: Render screenshots (RTL check, no device)
+        continue-on-error: true
         run: ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true --tests com.youssef.kora.ScreenshotTest --stacktrace
 
       - name: Upload screenshots
