@@ -47,17 +47,21 @@ fun MatchRow(match: Match, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TeamBadge(url = match.homeBadge, name = match.home)
-        Spacer(modifier = Modifier.width(9.dp))
+        Clock(match)
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = match.home,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = KoraText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TeamBadge(url = match.homeBadge, name = match.home)
+                Spacer(modifier = Modifier.width(9.dp))
+                Text(
+                    text = match.home,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = KoraText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (match.away.isNotBlank()) {
                 Spacer(modifier = Modifier.height(5.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -73,8 +77,6 @@ fun MatchRow(match: Match, onClick: () -> Unit) {
                 }
             }
         }
-        Spacer(modifier = Modifier.width(10.dp))
-        Clock(match)
     }
 }
 
