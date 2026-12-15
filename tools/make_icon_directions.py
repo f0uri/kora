@@ -54,8 +54,10 @@ def goal(size, ground=WHITE, frame=GREEN, ball=LIME, rounded_ground=False):
     return img.resize((size, size), Image.LANCZOS)
 
 
-# ---------------------------------------------------------------- direction B: the whistle
-def whistle(size, ground=NAVY, body=LIME, detail=NAVY, rounded_ground=False):
+# ---------------------------------------------------------------- direction B: ninety
+def ninety(size, ground=NAVY, ink=LIME, dot=(255, 66, 87, 255), rounded_ground=False):
+    """The length of a match, set as a bold numeral. No ball, no clip-art."""
+    from PIL import ImageFont
     S = size * SS
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     if rounded_ground:
@@ -64,16 +66,17 @@ def whistle(size, ground=NAVY, body=LIME, detail=NAVY, rounded_ground=False):
     else:
         img.paste(Image.new("RGBA", (S, S), ground), (0, 0))
     d = ImageDraw.Draw(img)
-    # body: a bold rounded block, mouthpiece to the left, the round chamber to the right
-    d.rounded_rectangle([S * 0.20, S * 0.44, S * 0.62, S * 0.60], radius=S * 0.045, fill=body)
-    r = S * 0.145
-    cx, cy = S * 0.645, S * 0.52
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=body)
-    # the chamber hole
-    rh = S * 0.052
-    d.ellipse([cx - rh, cy - rh, cx + rh, cy + rh], fill=detail)
-    # the breath line coming off the mouthpiece
-    d.rounded_rectangle([S * 0.10, S * 0.485, S * 0.20, S * 0.545], radius=S * 0.03, fill=body)
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf", int(S * 0.46))
+    text = "90"
+    box = d.textbbox((0, 0), text, font=font)
+    w, h = box[2] - box[0], box[3] - box[1]
+    x = (S - w) / 2 - box[0]
+    y = (S - h) / 2 - box[1]
+    d.text((x, y), text, font=font, fill=ink)
+    # the live dot, the one accent
+    r = S * 0.045
+    cx, cy = S * 0.755, S * 0.315
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot)
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -112,10 +115,10 @@ def preview(mark_fn, path, ground_for_small=WHITE):
 
 def main():
     goal(1024).save(os.path.join(ART, "icon-a-goal-1024.png"))
-    whistle(1024).save(os.path.join(ART, "icon-b-whistle-1024.png"))
+    ninety(1024).save(os.path.join(ART, "icon-b-ninety-1024.png"))
     centre(1024).save(os.path.join(ART, "icon-c-centre-1024.png"))
     preview(goal, os.path.join(ART, "icon-a-goal-preview.png"))
-    preview(whistle, os.path.join(ART, "icon-b-whistle-preview.png"))
+    preview(ninety, os.path.join(ART, "icon-b-ninety-preview.png"))
     preview(centre, os.path.join(ART, "icon-c-centre-preview.png"))
     print("done")
 
