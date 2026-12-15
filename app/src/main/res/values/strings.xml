@@ -32,10 +32,9 @@
     <string name="player_loading">كيتحمّل…</string>
     <string name="player_error_title">ما قدرناش نشغّلو هاد السيرفر</string>
     <string name="player_error_body">جرّب سيرفر آخر، ولا عاود المحاولة من بعد شوية.</string>
-    <string name="player_servers">السيرفرات</string>
     <string name="player_try_another">جرّب سيرفر آخر</string>
-    <string name="player_open_external">حلّ فالخارج</string>
     <string name="back">رجوع</string>
+    <string name="close">سد</string>
     <string name="viewers">%1$d كيتفرّجو</string>
 
     <string name="update_available">نسخة جديدة متوفرة</string>
