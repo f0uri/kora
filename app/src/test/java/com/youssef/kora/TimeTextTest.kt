@@ -15,7 +15,7 @@ class TimeTextTest {
         .toEpochMilli()
 
     private fun secondsOf(day: Int, hour: Int, minute: Int): Long =
-        LocalDateTime.of(2026, 12, day, hour, minute).atZone(zone).toInstant().toEpochSecond()
+        LocalDateTime.of(2026, 12, day, hour, minute).atZone(zone).toInstant().toEpochMilli() / 1000L
 
     @Test
     fun `today`() {
@@ -35,7 +35,7 @@ class TimeTextTest {
 
     @Test
     fun `further out uses the date`() {
-        val kickoff = LocalDateTime.of(2027, 1, 3, 18, 30).atZone(zone).toInstant().toEpochSecond()
+        val kickoff = LocalDateTime.of(2027, 1, 3, 18, 30).atZone(zone).toInstant().toEpochMilli() / 1000L
         assertEquals("3 يناير 18:30", TimeText.kickoff(kickoff, nowMillis, zone))
     }
 

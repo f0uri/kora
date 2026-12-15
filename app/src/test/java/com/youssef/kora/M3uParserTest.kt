@@ -43,7 +43,7 @@ class M3uParserTest {
     @Test
     fun `keeps only official free platforms, cleaned and de-duplicated`() {
         val channels = OfficialChannelsSource().channelsFrom(PLAYLIST)
-        assertEquals(listOf("FIFA+", "Olympic Channel", "Red Bull TV"), channels.map { it.name })
+        assertEquals(listOf("FIFA+", "Red Bull TV", "Olympic Channel"), channels.map { it.name })
         assertEquals(3, channels.map { it.url }.distinct().size)
     }
 

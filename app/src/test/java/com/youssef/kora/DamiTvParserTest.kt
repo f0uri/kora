@@ -83,11 +83,15 @@ class DamiTvParserTest {
     @Test
     fun `builds playable feeds and never names the provider`() {
         val match = DamiTvParser.parse(SAMPLE).first { it.id == "tsdb-2649028" }
-        assertEquals(1, match.streams.size)
-        val feed = match.streams.first()
-        assertEquals(StreamKind.HLS, feed.kind)
-        assertEquals("https://messi.damitv.st/c/da07f60d06.m3u8", feed.url)
-        assertEquals("سيرفر 1", feed.label)
+        // The direct media URL first, then the provider's own player page as the last resort.
+        assertEquals(2, match.streams.size)
+        val direct = match.streams.first()
+        assertEquals(StreamKind.HLS, direct.kind)
+        assertEquals("https://messi.damitv.st/c/da07f60d06.m3u8", direct.url)
+        assertEquals("سيرفر 1", direct.label)
+        assertEquals(StreamKind.EMBED, match.streams.last().kind)
+        assertEquals("احتياطي", match.streams.last().label)
+        assertTrue(match.streams.none { it.label.contains("DAMITV", ignoreCase = true) })
     }
 
     @Test
