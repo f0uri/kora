@@ -9,8 +9,10 @@ import com.youssef.kora.data.UpdateChecker
 import com.youssef.kora.data.Match
 import com.youssef.kora.data.StreamKind
 import com.youssef.kora.data.StreamLink
+import com.youssef.kora.ui.PlayRequest
 import com.youssef.kora.ui.home.HomeScreen
 import com.youssef.kora.ui.home.HomeViewModel
+import com.youssef.kora.ui.player.PlayerScreen
 import com.youssef.kora.ui.theme.KoraTheme
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -111,5 +113,24 @@ class ScreenshotTest {
             }
         }
         compose.onRoot().captureRoboImage("build/screenshots/update-banner.png")
+    }
+
+    @Test
+    fun playerManyServers() {
+        compose.setContent {
+            KoraTheme {
+                PlayerScreen(
+                    play = PlayRequest(
+                        title = "الرجاء × الوداد",
+                        subtitle = "البطولة · مباشر",
+                        streams = (1..8).map {
+                            StreamLink("s$it", "سيرفر $it", StreamKind.EMBED, "https://example.test/player$it")
+                        },
+                    ),
+                    onBack = {},
+                )
+            }
+        }
+        compose.onRoot().captureRoboImage("build/screenshots/player-many-servers.png")
     }
 }

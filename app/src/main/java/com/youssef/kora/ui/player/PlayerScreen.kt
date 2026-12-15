@@ -13,7 +13,9 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -85,7 +88,13 @@ data class PageProbe(
     val showsError: Boolean,
 )
 
-private enum class PageState { LOADING, PLAYING, NO_PLAYER, FAILED }
+private enum class PageState {
+    /** The page is on screen. There may or may not be a video element in it yet; that is the page's business. */
+    LOADING,
+    PLAYING,
+    /** Only a real failure: the page itself could not be loaded. */
+    FAILED,
+}
 
 /**
  * Playback stays inside the app. The primary path is the source's own player page in a WebView,
@@ -102,6 +111,8 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
     var pageState by remember(play) { mutableStateOf(if (streams.isEmpty()) PageState.FAILED else PageState.LOADING) }
     var useNative by remember(play) { mutableStateOf(false) }
     var probes by remember(play) { mutableIntStateOf(0) }
+    var showHint by remember(play) { mutableStateOf(false) }
+    var hintDismissed by remember(play) { mutableStateOf(false) }
     val context = LocalContext.current
     val settings = remember { PlayerSettings(context) }
     var blockAds by remember { mutableStateOf(settings.blockAds) }
@@ -123,20 +134,16 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
         }
     }
 
+    // Passive: it only watches. The page is never covered, never taken away, and "no video yet"
+    // is never treated as a failure - their player may mount on a tap we cannot see.
     fun onProbe(probe: PageProbe) {
         probes += 1
-        pageState = when {
-            probe.videos > 0 && (probe.readyState >= 2 || !probe.paused) -> PageState.PLAYING
-            probe.videos > 0 && probe.showsError -> PageState.NO_PLAYER
-            probe.videos > 0 -> PageState.LOADING
-            // The page has had its chances and still shows no player: if the feed gave us a direct
-            // playlist, try it natively before telling him anything.
-            probes >= 3 && link?.directUrl != null && !useNative -> {
-                useNative = true
-                PageState.LOADING
-            }
-            probes >= 3 -> PageState.NO_PLAYER
-            else -> PageState.LOADING
+        if (probe.videos > 0) {
+            showHint = false
+            if (probe.readyState >= 2 || !probe.paused) pageState = PageState.PLAYING
+        } else if (probes >= 7 && !hintDismissed) {
+            // About ten seconds with no video: a small hint he can dismiss, and nothing more.
+            showHint = true
         }
     }
 
@@ -155,14 +162,6 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
                     useNative = false
                 },
             )
-            pageState == PageState.NO_PLAYER -> PlaybackFailure(
-                title = stringResource(R.string.player_no_page_title),
-                body = stringResource(R.string.player_no_page_body),
-                onRetry = {
-                    pageState = PageState.LOADING
-                    useNative = false
-                },
-            )
             link.kind == StreamKind.HLS || useNative -> NativePlayer(
                 url = if (useNative) link.directUrl ?: link.url else link.url,
                 onReady = { pageState = PageState.PLAYING },
@@ -176,19 +175,16 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
             )
         }
 
-        if (pageState == PageState.LOADING) {
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                CircularProgressIndicator(color = KoraAccent, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = stringResource(R.string.player_loading),
-                    fontSize = 11.sp,
-                    color = KoraTextDim,
-                )
-            }
+        // Nothing sits over the page: a two-pixel bar at the very top, and only while it loads.
+        if (pageState == PageState.LOADING && probes < 4) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(2.dp),
+                color = KoraAccent,
+                trackColor = Color.Transparent,
+            )
         }
 
         // Chrome: one close control, the match, and the server chips. Nothing names the source.
@@ -211,6 +207,40 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
             }
 
             Spacer(modifier = Modifier.weight(1f))
+
+            // A hint he can dismiss, never a wall: the page underneath stays tappable.
+            if (showHint && pageState != PageState.PLAYING) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xCC14181E))
+                        .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.player_hint),
+                        fontSize = 11.sp,
+                        color = KoraTextDim,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = {
+                            showHint = false
+                            hintDismissed = true
+                        },
+                        modifier = Modifier.size(24.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = KoraTextDim,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+            }
 
             Column(
                 modifier = Modifier
@@ -270,17 +300,22 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
 
                 if (streams.size > 1) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    val chipState = rememberLazyListState()
+                    // The selected chip is always the one you can see, however many there are.
+                    LaunchedEffect(index) { chipState.animateScrollToItem(index) }
+                    LazyRow(
+                        state = chipState,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        streams.forEachIndexed { position, item ->
+                        itemsIndexed(streams) { position, item ->
                             ServerChip(
                                 label = item.label.ifBlank { "سيرفر ${position + 1}" },
                                 selected = position == index,
                                 onClick = {
                                     index = position
                                     useNative = false
+                                    probes = 0
+                                    showHint = false
                                     pageState = PageState.LOADING
                                 },
                             )
@@ -436,12 +471,61 @@ private fun PagePlayer(
                         onError = onError,
                         blockAds = blockAds,
                     )
+                    // A video can appear at any moment, including after a tap inside the page, so
+                    // the watch keeps running for as long as this page is open.
+                    val web = this
+                    val watch = object : Runnable {
+                        override fun run() {
+                            // Stops by itself once the page is gone.
+                            if (!web.isAttachedToWindow) return
+                            probe(web, onProbe)
+                            web.postDelayed(this, 1_500)
+                        }
+                    }
+                    postDelayed(watch, 1_000)
                     ChromeParity.load(this, url)
                 }
             },
         )
     }
 }
+
+/**
+ * Starts their own player, without touching anything of ours: if a video element exists it calls
+ * play() on it, and if there is none it clicks their own visible play control once. It never
+ * touches the network, never reads tokens, and never skips or hides an ad: if their player runs an
+ * ad first, the ad runs. It gives up after about eight seconds.
+ */
+private const val AUTOSTART_JS = """
+(function(){
+  if (window.__koraAuto) return;
+  window.__koraAuto = true;
+  var clicks = 0, ticks = 0;
+  function visible(el){
+    if(!el) return false;
+    var r = el.getBoundingClientRect();
+    var s = window.getComputedStyle(el);
+    return r.width > 24 && r.height > 24 && s.display !== 'none' && s.visibility !== 'hidden' && s.opacity !== '0';
+  }
+  function control(){
+    var list = document.querySelectorAll('button, [role="button"], #playBtn, .play, .play-btn, .big-play, .vjs-big-play-button, .plyr__control');
+    for (var i = 0; i < list.length; i++) { if (visible(list[i])) return list[i]; }
+    return null;
+  }
+  var timer = setInterval(function(){
+    ticks++;
+    var v = document.querySelector('video');
+    if (v) {
+      if (!v.paused) { clearInterval(timer); return; }
+      try { v.play().catch(function(){}); } catch (e) {}
+    } else if (clicks === 0) {
+      var c = control();
+      if (c) { clicks++; try { c.click(); } catch (e) {} }
+    }
+    if (ticks > 12) clearInterval(timer);
+  }, 700);
+})();
+"""
 
 /** Asks the page what it actually put on screen, so the app can say something instead of showing black. */
 private const val PROBE_JS = """
@@ -505,6 +589,7 @@ private class PlayerPageClient(
 
     override fun onPageFinished(view: WebView, url: String) {
         if (blockAds) view.evaluateJavascript(PlayerPolicy.cleanupScript(), null)
+        view.evaluateJavascript(AUTOSTART_JS, null)
         probe(view, onProbe)
         // The page builds its player after load, so ask again once it has had a moment.
         view.postDelayed({ probe(view, onProbe) }, 1_500)
