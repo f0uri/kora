@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    id("app.cash.paparazzi") version "1.3.5"
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -59,6 +60,13 @@ android {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/DEPENDENCIES")
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.systemProperty("robolectric.graphicsMode", "NATIVE") }
+        }
+    }
+
     lint {
         abortOnError = true
         // Lint runs as its own CI job with room to breathe; the release build here does not run it,
@@ -96,5 +104,6 @@ dependencies {
     implementation(libs.media3.ui)
 
     testImplementation(libs.junit)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation(libs.coroutines.core)
 }

@@ -38,6 +38,18 @@ jobs:
       - name: Run unit tests (no network, no device)
         run: ./gradlew testReleaseUnitTest --stacktrace
 
+      - name: Render screenshots (RTL check, no device)
+        run: ./gradlew :app:recordPaparazziRelease -Ppaparazzi.test.record=true --stacktrace
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/src/test/snapshots/**
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Lint
         shell: bash
         run: |
