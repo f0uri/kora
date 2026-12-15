@@ -24,8 +24,6 @@ data class StreamLink(
     val label: String,
     val kind: StreamKind,
     val url: String,
-    /** A direct playlist for the same feed, used only if the player page itself fails. */
-    val directUrl: String? = null,
 )
 
 /** A free, official live channel. Not a fixture: it is a stream that is always on. */

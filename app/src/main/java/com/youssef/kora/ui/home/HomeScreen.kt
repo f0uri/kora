@@ -204,13 +204,7 @@ private fun MatchList(
         ) {
             items(
                 items = items,
-                key = { item ->
-                    when (item) {
-                        is MatchItem.Day -> "day-${item.label}"
-                        is MatchItem.Group -> "group-${item.country}-${item.league}"
-                        is MatchItem.Row -> "match-${item.match.id}"
-                    }
-                },
+                key = { item -> item.listKey() },
             ) { item ->
                 when (item) {
                     is MatchItem.Day -> DayHeader(item.label)

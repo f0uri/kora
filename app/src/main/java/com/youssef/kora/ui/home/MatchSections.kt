@@ -11,12 +11,21 @@ import java.time.temporal.ChronoUnit
 sealed interface MatchItem {
     data class Day(val label: String) : MatchItem
     data class Group(
+        val day: String,
         val country: String,
         val league: String,
         val count: Int,
         val live: Boolean,
     ) : MatchItem
     data class Row(val match: Match) : MatchItem
+}
+
+/** The list key for an item. A competition that spans several days appears once per day, so the
+ * day is part of the key: without it the lazy list receives the same key twice and throws. */
+fun MatchItem.listKey(): String = when (this) {
+    is MatchItem.Day -> "day-$label"
+    is MatchItem.Group -> "group-$day-$country-$league"
+    is MatchItem.Row -> "match-${match.id}"
 }
 
 object MatchSections {
@@ -39,7 +48,7 @@ object MatchSections {
         val live = kept.filter { it.isLive }
         if (live.isNotEmpty()) {
             items += MatchItem.Day(LIVE_LABEL)
-            items += groups(live)
+            items += groups(live, LIVE_LABEL)
         }
 
         val upcoming = kept.filterNot { it.isLive }
@@ -49,12 +58,12 @@ object MatchSections {
             .toSortedMap()
             .forEach { (date, dayMatches) ->
                 items += MatchItem.Day(dayLabel(today, date))
-                items += groups(dayMatches)
+                items += groups(dayMatches, dayLabel(today, date))
             }
         return items
     }
 
-    private fun groups(matches: List<Match>): List<MatchItem> {
+    private fun groups(matches: List<Match>, day: String): List<MatchItem> {
         val byLeague = matches.groupBy { LeagueCatalog.of(it.league).key }
         val ordered = byLeague.entries.sortedWith(
             compareBy(
@@ -66,6 +75,7 @@ object MatchSections {
         for ((_, leagueMatches) in ordered) {
             val info = LeagueCatalog.of(leagueMatches.first().league)
             out += MatchItem.Group(
+                day = day,
                 country = info.country,
                 league = info.name,
                 count = leagueMatches.size,

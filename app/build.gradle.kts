@@ -33,7 +33,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 3
-        versionName = "1.2.0"
+        versionName = "1.1.1"
         resourceConfigurations += listOf("ar", "en")
     }
 

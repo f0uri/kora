@@ -17,4 +17,10 @@ object Http {
         .callTimeout(9, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
+
+    /** Header set for the media player, which has to look like a browser to the stream hosts. */
+    val streamHeaders: Map<String, String> = mapOf(
+        "User-Agent" to USER_AGENT,
+        "Referer" to "https://ondemand.st/",
+    )
 }

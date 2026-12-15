@@ -5,6 +5,7 @@ import com.youssef.kora.data.LeagueFilter
 import com.youssef.kora.data.Match
 import com.youssef.kora.ui.home.MatchItem
 import com.youssef.kora.ui.home.MatchSections
+import com.youssef.kora.ui.home.listKey
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -93,6 +94,24 @@ class MatchSectionsTest {
     @Test
     fun `an empty filter result is empty, not a wrong list`() {
         assertTrue(MatchSections.build(listOf(match("e", "EPL", 15, 20)), LeagueFilter.byId("botola"), now, zone).isEmpty())
+    }
+
+    @Test
+    fun `list keys are unique even when a competition spans several days`() {
+        val items = MatchSections.build(
+            listOf(
+                match("e1", "EPL", 15, 20),
+                match("e2", "EPL", 16, 20),
+                match("e3", "EPL", 17, 20),
+                match("s1", "LaLiga", 15, 21),
+                match("s2", "LaLiga", 16, 21),
+            ),
+            LeagueFilter.all,
+            now,
+            zone,
+        )
+        val keys = items.map { it.listKey() }
+        assertEquals(keys.size, keys.distinct().size)
     }
 
     @Test

@@ -81,13 +81,16 @@ class DamiTvParserTest {
     }
 
     @Test
-    fun `the player page is the primary link and the playlist is the secondary`() {
+    fun `builds playable feeds and never names the provider`() {
         val match = DamiTvParser.parse(SAMPLE).first { it.id == "tsdb-2649028" }
-        val link = match.streams.single()
-        assertEquals(StreamKind.EMBED, link.kind)
-        assertTrue(link.url.startsWith("https://ondemand.st/player/"))
-        assertEquals("https://messi.damitv.st/c/da07f60d06.m3u8", link.directUrl)
-        assertEquals("سيرفر 1", link.label)
+        // The direct media URL first, then the provider's own player page as the last resort.
+        assertEquals(2, match.streams.size)
+        val direct = match.streams.first()
+        assertEquals(StreamKind.HLS, direct.kind)
+        assertEquals("https://messi.damitv.st/c/da07f60d06.m3u8", direct.url)
+        assertEquals("سيرفر 1", direct.label)
+        assertEquals(StreamKind.EMBED, match.streams.last().kind)
+        assertEquals("احتياطي", match.streams.last().label)
         assertTrue(match.streams.none { it.label.contains("DAMITV", ignoreCase = true) })
     }
 
@@ -103,7 +106,6 @@ class DamiTvParserTest {
         val match = DamiTvParser.parse(raw).single()
         assertEquals(StreamKind.EMBED, match.streams.single().kind)
         assertEquals("https://example.test/embed/?id=x1", match.streams.single().url)
-        assertNull(match.streams.single().directUrl)
     }
 
     @Test
