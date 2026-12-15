@@ -147,25 +147,26 @@ object DamiTvParser {
      * the interface never names the provider.
      */
     fun feeds(dto: MatchDto): List<StreamLink> {
-        val direct = mutableListOf<StreamLink>()
-        val pages = mutableListOf<StreamLink>()
+        // The player page is what a browser would open, so it is the primary link. The playlist URL
+        // that page carries is kept beside it as the secondary attempt, never used first.
+        val links = mutableListOf<StreamLink>()
         dto.sources.forEach { feed ->
-            val url = feed.embed.trim()
-            if (url.isEmpty()) return@forEach
-            val media = mediaUrl(url)
-            if (media != null) {
-                direct += StreamLink(id = feed.id.ifBlank { "h${direct.size}" }, label = "", kind = StreamKind.HLS, url = media)
-            } else if (url.startsWith("http")) {
-                pages += StreamLink(id = feed.id.ifBlank { "e${pages.size}" }, label = "", kind = StreamKind.EMBED, url = url)
-            }
+            val page = feed.embed.trim()
+            if (page.isEmpty() || !page.startsWith("http")) return@forEach
+            links += StreamLink(
+                id = feed.id.ifBlank { "s${links.size}" },
+                label = "",
+                kind = StreamKind.EMBED,
+                url = page,
+                directUrl = mediaUrl(page),
+            )
         }
         val page = dto.embed ?: dto.iframe
-        if (pages.isEmpty() && !page.isNullOrBlank() && page.startsWith("http")) {
-            pages += StreamLink(id = "page", label = "", kind = StreamKind.EMBED, url = page)
+        if (links.isEmpty() && !page.isNullOrBlank() && page.startsWith("http")) {
+            links += StreamLink(id = "page", label = "", kind = StreamKind.EMBED, url = page, directUrl = null)
         }
-        val ordered = (direct.distinctBy { it.url } + pages.distinctBy { it.url })
-        return ordered.mapIndexed { index, link ->
-            link.copy(label = if (link.kind == StreamKind.HLS) "سيرفر ${index + 1}" else "احتياطي")
+        return links.distinctBy { it.url }.mapIndexed { index, link ->
+            link.copy(label = "سيرفر ${index + 1}")
         }
     }
 
