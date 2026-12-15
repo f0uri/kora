@@ -75,6 +75,7 @@ fun HomeScreen(
             .statusBarsPadding(),
     ) {
         TopBar(state = state, onRefresh = onRefresh)
+        state.update?.let { UpdateBanner(update = it) }
         Box(modifier = Modifier.weight(1f)) {
             when (tab) {
                 TAB_CHANNELS -> ChannelsTab(

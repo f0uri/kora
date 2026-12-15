@@ -20,6 +20,8 @@ class UpdateChecker(
     data class Update(val versionName: String, val apkUrl: String)
 
     suspend fun check(currentVersion: String): Update? = withContext(Dispatchers.IO) {
+        val age = System.currentTimeMillis() - cachedAt
+        if (cachedAt > 0 && age in 0 until CACHE_MILLIS) return@withContext cached
         try {
             val request = Request.Builder()
                 .url(endpoint)
@@ -40,7 +42,10 @@ class UpdateChecker(
                 ?.jsonObject?.get("browser_download_url")?.jsonPrimitive?.content
                 ?: return@withContext null
             val version = tag.removePrefix("v").trim()
-            if (isNewer(version, currentVersion)) Update(version, apk) else null
+            val found = if (isNewer(version, currentVersion)) Update(version, apk) else null
+            cached = found
+            cachedAt = System.currentTimeMillis()
+            found
         } catch (failure: Throwable) {
             null
         }
@@ -48,6 +53,15 @@ class UpdateChecker(
 
     companion object {
         const val DEFAULT_ENDPOINT = "https://api.github.com/repos/f0uri/kora/releases/latest"
+
+        /** One request per six hours at most, shared by every screen that asks. */
+        private const val CACHE_MILLIS = 6 * 60 * 60 * 1000L
+
+        @Volatile
+        private var cachedAt: Long = 0L
+
+        @Volatile
+        private var cached: Update? = null
 
         fun isNewer(candidate: String, current: String): Boolean {
             val a = parts(candidate)

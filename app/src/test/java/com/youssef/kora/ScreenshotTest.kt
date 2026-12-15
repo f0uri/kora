@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.youssef.kora.data.Channel
+import com.youssef.kora.data.UpdateChecker
 import com.youssef.kora.data.Match
 import com.youssef.kora.data.StreamKind
 import com.youssef.kora.data.StreamLink
@@ -89,5 +90,26 @@ class ScreenshotTest {
             }
         }
         compose.onRoot().captureRoboImage("build/screenshots/match-list.png")
+    }
+
+    @Test
+    fun updateBanner() {
+        compose.setContent {
+            KoraTheme {
+                HomeScreen(
+                    state = state.copy(update = UpdateChecker.Update("1.2.3", "https://example.test/app.apk")),
+                    tab = 0,
+                    filterId = "all",
+                    onTabChange = {},
+                    onFilterChange = {},
+                    onRefresh = {},
+                    onRetry = {},
+                    onRetryChannels = {},
+                    onOpenMatch = {},
+                    onOpenChannel = {},
+                )
+            }
+        }
+        compose.onRoot().captureRoboImage("build/screenshots/update-banner.png")
     }
 }

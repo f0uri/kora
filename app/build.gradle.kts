@@ -32,8 +32,8 @@ android {
         applicationId = "com.youssef.kora"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 6
-        versionName = "1.2.2"
+        versionCode = 7
+        versionName = "1.2.3"
         resourceConfigurations += listOf("ar", "en")
     }
 

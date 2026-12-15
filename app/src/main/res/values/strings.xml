@@ -43,5 +43,15 @@
 
     <string name="update_available">نسخة جديدة متوفرة</string>
     <string name="update_download">نزّل</string>
+    <string name="update_install">ثبّت</string>
+    <string name="update_version">النسخة %1$s واجدة. نزّلها من هنا.</string>
+    <string name="update_downloading">كننزّلو… %1$d%%</string>
+    <string name="update_verifying">كنتأكدو من الملف…</string>
+    <string name="update_ready">التحديث واجد. دقّ على ثبّت.</string>
+    <string name="update_permission">خصك تسمح لكورة يثبّت التطبيقات، من الإعدادات.</string>
+    <string name="update_permission_action">الإعدادات</string>
+    <string name="update_failed_download">ما قدرناش ننزّلو التحديث. عاود من بعد.</string>
+    <string name="update_failed_verify">الملف اللي تنزّل ماشي هو التطبيق ديالنا. ما ثبّتناهش.</string>
+    <string name="update_failed_installer">ما لقيناش كيفاش نفتحو المثبّت.</string>
     <string name="dismiss">سد</string>
 </resources>
