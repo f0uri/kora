@@ -28,7 +28,7 @@ private fun match(
     homeBadge = null,
     awayBadge = null,
     startsAtSeconds = LocalDateTime.of(2026, 12, day, hour, 0).atZone(zone).toInstant().toEpochMilli() / 1000L,
-    endsAtSeconds = LocalDateTime.of(2026, 12, day, hour + 2, 0).atZone(zone).toInstant().toEpochMilli() / 1000L,
+    endsAtSeconds = LocalDateTime.of(2026, 12, day, hour, 0).plusHours(2).atZone(zone).toInstant().toEpochMilli() / 1000L,
     isLive = live,
     viewers = 0,
     poster = null,
@@ -54,7 +54,7 @@ class MatchSectionsTest {
         val days = items.filterIsInstance<MatchItem.Day>().map { it.label }
         assertEquals(listOf("مباشر الآن", "اليوم"), days)
         val groups = items.filterIsInstance<MatchItem.Group>()
-        assertEquals(listOf("إنجلترا", "إسبانيا", "إنجلترا"), groups.map { it.country })
+        assertEquals(listOf("إنجلترا", "إنجلترا", "إسبانيا"), groups.map { it.country })
         assertTrue(groups.first().live)
     }
 

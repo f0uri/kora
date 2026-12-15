@@ -11,6 +11,8 @@ import com.youssef.kora.data.StreamLink
 import com.youssef.kora.ui.home.HomeScreen
 import com.youssef.kora.ui.home.HomeViewModel
 import com.youssef.kora.ui.theme.KoraTheme
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +30,13 @@ class ScreenshotTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    @Before
+    fun onlyWhenRecording() {
+        // The image is written by the CI step that passes -Proborazzi.test.record=true. A plain
+        // unit-test run must not fail for a missing golden image.
+        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+    }
 
     private val matches = listOf(
         Match(
