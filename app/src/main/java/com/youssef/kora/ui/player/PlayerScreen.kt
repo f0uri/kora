@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -66,6 +68,7 @@ import com.youssef.kora.ui.theme.KoraSurface
 import com.youssef.kora.ui.theme.KoraText
 import com.youssef.kora.ui.theme.KoraTextDim
 
+@OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
     val context = LocalContext.current
