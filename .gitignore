@@ -10,3 +10,9 @@
 local.properties
 app/build/
 .kotlin/
+
+# Release signing material must never be committed.
+keystore/
+*.jks
+*.keystore
+keystore.properties

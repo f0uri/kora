@@ -5,10 +5,30 @@ kick-off time, both teams and a player that opens the match you tap. Arabic, rig
 no ads, and nothing in the interface that names where the streams come from.
 
 - `com.youssef.kora`, minSdk 26, targetSdk 35, Kotlin + Jetpack Compose.
-- Signed with `keystore/kora-release.jks`, which ships with the project so every release carries the
-  same certificate and installs over the one before it.
+- Release signing material is not in the repository: CI signs from repository secrets, so every
+  release still carries the same certificate and installs over the one before it (see Release signing).
 - Releases are built by GitHub Actions on every push to `main` and published as an APK asset on a
   `v<versionName>` tag.
+
+
+## Release signing
+
+Nothing that signs a release is in this repository. CI reads four repository secrets -
+`RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and
+`RELEASE_KEY_PASSWORD` - decodes the keystore into the runner's temp directory, signs the APK, and
+deletes the decoded file straight after the build. The certificate has not changed, so an update
+still installs over the version before it.
+
+A local release build signs from an untracked `keystore.properties` at the repo root:
+
+```
+storeFile=/absolute/path/to/release.jks
+storePassword=...
+keyAlias=...
+keyPassword=...
+```
+
+Without those secrets or that file, `assembleRelease` produces an unsigned APK.
 
 ## The two sections
 

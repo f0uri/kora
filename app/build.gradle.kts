@@ -5,6 +5,25 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+import java.util.Properties
+
+// Release signing: environment variables from CI secrets first, then an untracked
+// keystore.properties at the repo root for a local release build.
+val signingProperties = Properties().apply {
+    val propertiesFile = rootProject.file("keystore.properties")
+    if (propertiesFile.exists()) propertiesFile.inputStream().use { load(it) }
+}
+
+fun signingValue(envName: String, propertyName: String): String? =
+    System.getenv(envName) ?: signingProperties.getProperty(propertyName)
+
+val releaseKeystorePath: String? = signingValue("RELEASE_KEYSTORE_PATH", "storeFile")
+val releaseStorePassword: String? = signingValue("RELEASE_STORE_PASSWORD", "storePassword")
+val releaseKeyAlias: String? = signingValue("RELEASE_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword: String? = signingValue("RELEASE_KEY_PASSWORD", "keyPassword")
+val hasReleaseSigning: Boolean = releaseKeystorePath != null && releaseStorePassword != null &&
+    releaseKeyAlias != null && releaseKeyPassword != null
+
 android {
     namespace = "com.youssef.kora"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -18,14 +37,22 @@ android {
         resourceConfigurations += listOf("ar", "en")
     }
 
-    // The signing key ships with the project on purpose, exactly like his other apps: a build needs
-    // no secret, and every release carries the same certificate so an update installs over the last one.
+    // Release signing material is never committed. CI passes the keystore path and the passwords in
+    // environment variables taken from repository secrets; a local release build can use an
+    // untracked keystore.properties at the repo root instead. With neither, the release build is
+    // left unsigned.
     signingConfigs {
         create("release") {
-            storeFile = file("../keystore/kora-release.jks")
-            storePassword = "kora2026"
-            keyAlias = "kora"
-            keyPassword = "kora2026"
+            val path = releaseKeystorePath
+            val storePw = releaseStorePassword
+            val alias = releaseKeyAlias
+            val keyPw = releaseKeyPassword
+            if (path != null && storePw != null && alias != null && keyPw != null) {
+                storeFile = file(path)
+                storePassword = storePw
+                keyAlias = alias
+                keyPassword = keyPw
+            }
         }
     }
 
@@ -33,7 +60,7 @@ android {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else null
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
