@@ -32,7 +32,9 @@
     <string name="player_loading">كيتحمّل…</string>
     <string name="player_error_title">ما قدرناش نشغّلو هاد السيرفر</string>
     <string name="player_no_page_title">الصفحة تحمّلت بلا مشغّل</string>
-    <string name="player_no_page_body">ما لقيناش مشغّل فهاد السيرفر. جرّب سيرفر آخر من تحت.</string>
+    <string name="player_no_page_body">هاد السيرفر ما كيبغيش يشغّل بلا إعلان. جرّب سيرفر آخر، ولا وقّف حجب الإعلانات.</string>
+    <string name="player_block_ads">حجب الإعلانات</string>
+    <string name="player_block_ads_note">بلا حجب غادي تشوف إعلاناتهم. وإلا بانت الصورة غير هاكا، المشكل من عندهم.</string>
     <string name="player_error_body">جرّب سيرفر آخر، ولا عاود المحاولة من بعد شوية.</string>
     <string name="player_try_another">جرّب سيرفر آخر</string>
     <string name="back">رجوع</string>

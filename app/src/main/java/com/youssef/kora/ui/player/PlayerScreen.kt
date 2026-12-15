@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -100,6 +102,9 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
     var pageState by remember(play) { mutableStateOf(if (streams.isEmpty()) PageState.FAILED else PageState.LOADING) }
     var useNative by remember(play) { mutableStateOf(false) }
     var probes by remember(play) { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val settings = remember { PlayerSettings(context) }
+    var blockAds by remember { mutableStateOf(settings.blockAds) }
     val link: StreamLink? = streams.getOrNull(index)
 
     val view = LocalView.current
@@ -165,6 +170,7 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
             )
             else -> PagePlayer(
                 url = link.url,
+                blockAds = blockAds,
                 onProbe = ::onProbe,
                 onError = { tryNative() },
             )
@@ -234,6 +240,33 @@ fun PlayerScreen(play: PlayRequest, onBack: () -> Unit) {
                         TeamBadge(url = play.awayBadge, name = play.title, size = 26.dp)
                     }
                 }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.player_block_ads),
+                        fontSize = 11.sp,
+                        color = KoraTextDim,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = blockAds,
+                        onCheckedChange = { on ->
+                            blockAds = on
+                            settings.blockAds = on
+                            // Takes effect at once: the page is rebuilt, with or without filtering.
+                            probes = 0
+                            useNative = false
+                            pageState = PageState.LOADING
+                        },
+                        modifier = Modifier.scale(0.72f),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.player_block_ads_note),
+                    fontSize = 10.sp,
+                    color = KoraTextDim,
+                )
 
                 if (streams.size > 1) {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -372,38 +405,38 @@ private fun NativePlayer(url: String, onReady: () -> Unit, onError: () -> Unit) 
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun PagePlayer(url: String, onProbe: (PageProbe) -> Unit, onError: () -> Unit) {
-    // Keyed by url: switching servers builds a fresh page, and an in-page navigation is never
-    // reloaded underneath the video.
-    androidx.compose.runtime.key(url) {
+private fun PagePlayer(
+    url: String,
+    blockAds: Boolean,
+    onProbe: (PageProbe) -> Unit,
+    onError: () -> Unit,
+) {
+    // Keyed by url and the ad switch: a new server builds a fresh page, and flipping the switch
+    // rebuilds the WebView with or without filtering.
+    androidx.compose.runtime.key(url, blockAds) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 WebView(ctx).apply {
                     setBackgroundColor(android.graphics.Color.BLACK)
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    settings.databaseEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = false
-                    settings.useWideViewPort = true
-                    settings.loadWithOverviewMode = true
-                    settings.setSupportMultipleWindows(false)
-                    settings.userAgentString = Http.USER_AGENT
+                    ChromeParity.configure(this) { popupUrl ->
+                        // A popup the page opened: only a player host is followed, and it opens in
+                        // this same WebView so nothing ever leaves the app.
+                        val host = runCatching { java.net.URI(popupUrl).host?.lowercase() }.getOrNull()
+                        if (host != null && PlayerPolicy.isPlayerHost(host)) ChromeParity.load(this, popupUrl)
+                        else Log.d("KoraPlayer", "popup refused")
+                    }
                     webChromeClient = object : WebChromeClient() {
-                        // No popups, ever: a window the page tries to open is simply refused.
-                        override fun onCreateWindow(
-                            view: WebView?,
-                            isDialog: Boolean,
-                            isUserGesture: Boolean,
-                            resultMsg: android.os.Message?,
-                        ): Boolean = false
-
                         override fun onProgressChanged(view: WebView?, newProgress: Int) {
                             if (newProgress >= 80) view?.let { probe(it, onProbe) }
                         }
                     }
-                    webViewClient = PlayerPageClient(onProbe = onProbe, onError = onError)
-                    loadUrl(url)
+                    webViewClient = PlayerPageClient(
+                        onProbe = onProbe,
+                        onError = onError,
+                        blockAds = blockAds,
+                    )
+                    ChromeParity.load(this, url)
                 }
             },
         )
@@ -445,6 +478,7 @@ private fun probe(webView: WebView, onProbe: (PageProbe) -> Unit) {
 private class PlayerPageClient(
     private val onProbe: (PageProbe) -> Unit,
     private val onError: () -> Unit,
+    private val blockAds: Boolean,
 ) : WebViewClient() {
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -460,7 +494,7 @@ private class PlayerPageClient(
         val host = request.url.host?.lowercase() ?: return null
         if (request.isForMainFrame) return null
         if (PlayerPolicy.isMedia(request.url.toString())) return null
-        if (PlayerPolicy.isAdHost(host)) {
+        if (blockAds && PlayerPolicy.isAdHost(host)) {
             Log.d("KoraPlayer", "ad request blocked")
             return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
         }
@@ -470,7 +504,7 @@ private class PlayerPageClient(
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) = Unit
 
     override fun onPageFinished(view: WebView, url: String) {
-        view.evaluateJavascript(PlayerPolicy.cleanupScript(), null)
+        if (blockAds) view.evaluateJavascript(PlayerPolicy.cleanupScript(), null)
         probe(view, onProbe)
         // The page builds its player after load, so ask again once it has had a moment.
         view.postDelayed({ probe(view, onProbe) }, 1_500)
